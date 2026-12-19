@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>키성장 기록</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eef3f1; --card:#ffffff; --ink:#18302b; --sub:#55706a; --line:#d5e0dc;
+  --accent:#0b7565; --on-accent:#ffffff; --soft:#dceee9; --danger:#b3382c;
+  --tape:#ffd23f; --tape-ink:#2b2510;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --bg:#101a18; --card:#192622; --ink:#e8f1ee; --sub:#9fb6b0; --line:#30423d;
+  --accent:#45b8a3; --on-accent:#08201b; --soft:#213c35; --danger:#f08a7d;
+  --tape:#f2c230; --tape-ink:#2b2510;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;
+  font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+h1{font-size:1.25rem;margin:0 auto 0 0}
+h2{font-size:1.05rem;margin:0}
+.kids{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:42px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.btn.danger{color:var(--danger)}
+.btn[aria-pressed=true]{background:var(--soft);border-color:var(--accent);font-weight:700}
+.card{background:var(--card);border-radius:14px;padding:20px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.wide{grid-column:1/-1}
+
+/* 줄자 */
+.hero{display:grid;grid-template-columns:84px minmax(0,1fr);padding:0;overflow:hidden}
+.tape{background:var(--tape);height:100%;min-height:290px;position:relative}
+.tape svg{position:absolute;inset:0;width:100%;height:100%}
+.tape text{fill:var(--tape-ink);font-size:13px;font-weight:700}
+.hero-body{padding:20px}
+.who{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.who strong{font-size:1.15rem;overflow-wrap:anywhere}
+.muted{color:var(--sub);font-size:.9rem}
+.now{font-size:3.5rem;font-weight:800;line-height:1.1;margin-top:14px;letter-spacing:-.03em}
+.now small{font-size:1.2rem;font-weight:600;letter-spacing:0;margin-left:4px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:18px 0 0}
+dt{color:var(--sub);font-size:.85rem}
+dd{margin:0;font-weight:700}
+
+/* 입력 */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.fields .full{grid-column:1/-1}
+label,.lab{display:block;font-size:.9rem;font-weight:600}
+input:not([type=checkbox]):not([type=file]),select,textarea{display:block;width:100%;min-width:0;margin-top:4px;min-height:44px;
+  padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
+textarea{resize:vertical;min-height:64px}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin-top:4px}
+.step input{margin:0!important;text-align:center;font-size:1.4rem;font-weight:700!important}
+.step button{border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:1.3rem;font-weight:700}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px}
+.checks label{display:flex;align-items:center;gap:8px;min-height:36px;font-weight:400}
+.checks input{width:20px;height:20px;accent-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions .main{flex:1}
+.bar .actions{gap:8px 20px}
+.err{color:var(--danger);font-size:.9rem;margin:0}
+
+/* 달력 */
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center}
+.cal span{font-size:.82rem;color:var(--sub)}
+.day{border:1px solid transparent;background:none;border-radius:8px;min-height:50px;padding:3px 0;line-height:1.25;font-variant-numeric:tabular-nums}
+.day:hover:not(:disabled){border-color:var(--accent)}
+.day:disabled{opacity:.35;cursor:default}
+.day.has{background:var(--soft)}
+.day.today{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.day.sel{border:2px solid var(--accent)}
+.day small{display:block;font-size:.75rem;color:var(--sub);font-weight:400}
+
+/* 그래프 */
+.chart{position:relative;margin-top:12px}
+.chart svg{display:block;width:100%;touch-action:pan-y}
+.chart text{fill:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:8px;padding:6px 10px;font-size:.85rem;white-space:nowrap}
+.empty{padding:36px 12px;text-align:center;color:var(--sub)}
+
+.scroll{overflow:auto;max-height:420px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.85rem;color:var(--sub);position:sticky;top:0;background:var(--card)}
+td.memo{white-space:normal;min-width:160px;overflow-wrap:anywhere}
+td button{border:0;background:none;text-decoration:underline;padding:4px 6px}
+.note{margin-top:16px}
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:22px;width:min(460px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:10px;
+  padding:10px 16px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);z-index:5}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;white-space:nowrap}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>키성장 기록</h1>
+    <div class="kids" id="kids"></div>
+    <button class="btn" id="addKid">+ 아이 추가</button>
+  </header>
+
+  <section class="card empty" id="welcome" hidden>
+    <h2>먼저 아이를 등록해 주세요</h2>
+    <p>이름과 생년월일을 넣으면 매일 키를 기록할 수 있어요.</p>
+    <button class="btn main" id="firstKid">아이 등록하기</button>
+  </section>
+
+  <main class="grid" id="app" hidden>
+    <section class="card hero" aria-label="현재 키">
+      <div class="tape" id="tape"></div>
+      <div class="hero-body">
+        <div class="who"><div><strong id="kidName"></strong><div class="muted" id="kidAge"></div></div>
+          <button class="btn" id="editKid">정보 수정</button></div>
+        <div class="now" id="now"></div>
+        <div class="muted" id="nowSub"></div>
+        <dl id="stats"></dl>
+      </div>
+    </section>
+
+    <form class="card" id="form">
+      <h2 id="formTitle"></h2>
+      <div class="fields">
+        <label class="full">날짜<input type="date" id="date" required></label>
+        <div class="full"><label for="h">키 (cm)</label>
+          <div class="step"><button type="button" data-step="-0.1" aria-label="0.1cm 줄이기">−</button>
+            <input type="number" id="h" min="30" max="230" step="0.1" inputmode="decimal">
+            <button type="button" data-step="0.1" aria-label="0.1cm 늘리기">+</button></div></div>
+        <label>몸무게 (kg)<input type="number" id="w" min="1" max="200" step="0.1" inputmode="decimal"></label>
+        <label>잰 시간<select id="time"><option value="">선택 안 함</option><option>아침</option><option>낮</option><option>저녁</option></select></label>
+        <label class="full">잠잔 시간 (시간)<input type="number" id="sleep" min="0" max="24" step="0.5" inputmode="decimal"></label>
+        <div class="full checks">
+          <label><input type="checkbox" id="milk">우유 마셨어요</label>
+          <label><input type="checkbox" id="move">운동했어요</label>
+          <label><input type="checkbox" id="meal">골고루 먹었어요</label>
+        </div>
+        <label class="full">메모<textarea id="memo" maxlength="300"></textarea></label>
+        <p class="err full" id="err" role="alert" hidden></p>
+        <div class="actions full"><button class="btn main" id="save">저장</button>
+          <button type="button" class="btn danger" id="del" hidden>이 날 기록 삭제</button></div>
+      </div>
+    </form>
+
+    <section class="card wide">
+      <div class="bar"><h2>성장 그래프</h2>
+        <div class="actions"><span class="kids" id="metric"></span><span class="kids" id="range"></span></div></div>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <section class="card">
+      <div class="bar"><button class="btn" id="prev" aria-label="이전 달">‹</button><h2 id="month"></h2><button class="btn" id="next" aria-label="다음 달">›</button></div>
+      <div class="cal" id="cal"></div>
+    </section>
+
+    <section class="card">
+      <h2>날짜별 기록</h2>
+      <div class="scroll" id="list" tabindex="0" role="region" aria-label="날짜별 기록"></div>
+    </section>
+
+    <section class="card wide">
+      <div class="bar"><div><h2>백업</h2><div class="muted">기록은 이 기기의 이 브라우저에만 저장돼요. 가끔 백업 파일을 받아 두세요.</div></div>
+        <div class="actions"><button class="btn" id="backup">백업 파일 받기</button><button class="btn" id="restore">백업 불러오기</button><button class="btn" id="csv">엑셀용(CSV) 받기</button></div></div>
+      <p class="muted note">키는 아침에 가장 크고 저녁으로 갈수록 조금 줄어요. 매번 같은 시간에 맨발로 재면 더 정확하게 비교할 수 있어요.</p>
+    </section>
+  </main>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form id="kidForm">
+    <h2 id="dlgTitle"></h2>
+    <div class="fields">
+      <label class="full">아이 이름<input id="kName" required maxlength="30" autocomplete="off"></label>
+      <label>생년월일<input type="date" id="kBirth" required></label>
+      <label>성별<select id="kSex"><option value="">선택 안 함</option><option value="m">남자</option><option value="f">여자</option></select></label>
+      <label>목표 키 (cm, 선택)<input type="number" id="kGoal" min="50" max="230" step="0.1"></label>
+      <span></span>
+      <label>아빠 키 (cm, 선택)<input type="number" id="kDad" min="100" max="230" step="0.1"></label>
+      <label>엄마 키 (cm, 선택)<input type="number" id="kMom" min="100" max="230" step="0.1"></label>
+      <p class="muted full" style="margin:0">성별과 부모님 키를 모두 넣으면 예상 성인 키를 참고로 보여드려요.</p>
+      <div class="actions full"><button class="btn main">저장</button><button type="button" class="btn" id="kCancel">취소</button>
+        <button type="button" class="btn danger" id="kDel">아이 삭제</button></div>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY = 'height-diary-v1', DAY = 864e5;
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => iso(new Date());
+const num = s => Date.parse(s + 'T00:00:00Z') / DAY;           // 날짜 → 일 번호 (시간대 영향 없음)
+const parts = s => s.split('-').map(Number);
+const ko = s => { const [y, m, d] = parts(s); return `${y}. ${m}. ${d}.`; };
+const f1 = n => n.toFixed(1);
+const sign = n => { const r = Math.round(n * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + f1(Math.abs(r)); };
+const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(num(s)) && new Date(num(s) * DAY).toISOString().slice(0, 10) === s;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+
+/* ---------- 저장 ---------- */
+const inRange = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : null;
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+function clean(raw) {                                            // 저장소·백업 파일의 값을 검사해 안전한 것만 사용
+  const children = [];
+  for (const c of Array.isArray(raw?.children) ? raw.children : []) {
+    if (!c || !str(c.name, 30) || !isDate(c.birth)) continue;
+    const records = {};
+    for (const [d, r] of Object.entries(c.records || {})) if (isDate(d) && r) records[d] = {
+      h: inRange(r.h, 30, 230), w: inRange(r.w, 1, 200), sleep: inRange(r.sleep, 0, 24),
+      time: ['아침', '낮', '저녁'].includes(r.time) ? r.time : '', milk: !!r.milk, move: !!r.move, meal: !!r.meal, memo: str(r.memo, 300)
+    };
+    children.push({ id: str(c.id, 40) || uid(), name: str(c.name, 30), birth: c.birth, sex: ['m', 'f'].includes(c.sex) ? c.sex : '',
+      goal: inRange(c.goal, 50, 230), dad: inRange(c.dad, 100, 230), mom: inRange(c.mom, 100, 230), records });
+  }
+  return { v: 1, current: str(raw?.current, 40), children };
+}
+function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return clean(null); } }
+let db = load();
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch { toast('저장하지 못했어요. 브라우저의 저장 공간 설정을 확인해 주세요.'); return false; }
+}
+const kid = () => db.children.find(c => c.id === db.current) || db.children[0];
+const dates = c => Object.keys(c.records).sort();
+const series = (c, k) => dates(c).filter(d => c.records[d][k] != null).map(d => ({ d, x: num(d), v: c.records[d][k] }));
+
+/* ---------- 계산 ---------- */
+function age(birth, at) {
+  const [y, m, d] = parts(birth), [Y, M, D] = parts(at);
+  const mo = (Y - y) * 12 + M - m - (D < d ? 1 : 0);
+  return mo < 0 ? '' : `만 ${Math.floor(mo / 12)}세 ${mo % 12}개월`;
+}
+function yearly(hs) {                                            // 최근 기록과 90일~1년 전 기록 비교
+  if (hs.length < 2) return null;
+  const b = hs[hs.length - 1], a = hs.find(p => b.x - p.x <= 366 && b.x - p.x >= 90);
+  return a ? (b.v - a.v) / (b.x - a.x) * 365.25 : null;
+}
+
+/* ---------- 화면 ---------- */
+let sel = today(), view = sel.slice(0, 7), metric = 'h', range = 90;
+function render() {
+  const c = kid();
+  $('welcome').hidden = !!c; $('app').hidden = !c; $('addKid').hidden = !c;
+  $('kids').replaceChildren(...(db.children.length > 1 ? db.children : []).map(k => {
+    const b = el('button', { className: 'btn', textContent: k.name, onclick() { db.current = k.id; persist(); pick(today()); } });
+    b.setAttribute('aria-pressed', k === c); return b;
+  }));
+  if (!c) return;
+  hero(c); chart(c); calendar(c); list(c);
+}
+function pick(d) { sel = d; view = d.slice(0, 7); fillForm(); render(); }
+
+function hero(c) {
+  const hs = series(c, 'h'), ws = series(c, 'w'), last = hs.at(-1), prev = hs.at(-2), t = today();
+  $('kidName').textContent = c.name;
+  $('kidAge').textContent = `${age(c.birth, t)}, 태어난 지 ${(num(t) - num(c.birth)).toLocaleString()}일`;
+  $('now').replaceChildren(last ? f1(last.v) : '–', el('small', { textContent: 'cm' }));
+  $('nowSub').textContent = !last ? '첫 키를 기록해 보세요.' : ko(last.d) + ' 측정' + (prev ? `, 지난 기록보다 ${sign(last.v - prev.v)}cm` : '');
+  const rows = [], y = yearly(hs);
+  if (hs.length > 1) rows.push(['첫 기록부터 자란 키', sign(last.v - hs[0].v) + 'cm']);
+  rows.push(['1년 환산 성장 속도', y == null ? '3개월 이상 기록하면 표시' : sign(y) + 'cm']);
+  const w = ws.at(-1);
+  if (w) {
+    rows.push(['몸무게', f1(w.v) + 'kg']);
+    const hw = c.records[w.d].h;
+    if (hw) rows.push(['체질량지수(BMI)', f1(w.v / (hw / 100) ** 2)]);
+  }
+  if (c.goal && last) rows.push(['목표 키까지', last.v >= c.goal ? '목표 달성!' : f1(c.goal - last.v) + 'cm']);
+  if (c.dad && c.mom && c.sex) rows.push(['예상 성인 키(참고)', '약 ' + f1((c.dad + c.mom + (c.sex === 'm' ? 13 : -13)) / 2) + 'cm']);
+  $('stats').replaceChildren(...rows.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))));
+  tape(last?.v ?? 100);
+}
+function tape(v) {
+  const H = $('tape').clientHeight || 290, px = 26, mid = H / 2;
+  let s = '';
+  for (let mm = Math.floor((v - mid / px - 1) * 10); mm <= (v + mid / px + 1) * 10; mm += 1) {
+    if (mm % 5) continue;
+    const y = mid - (mm / 10 - v) * px, cm = mm % 10 === 0, ten = mm % 50 === 0;
+    s += `<line x1="0" x2="${ten ? 34 : cm ? 24 : 12}" y1="${y}" y2="${y}" stroke="#2b2510" stroke-width="${ten ? 2 : 1}"/>`;
+    if (cm && Math.abs(y - mid) > 13) s += `<text x="42" y="${y + 4.5}">${mm / 10}</text>`;
+  }
+  s += `<line x1="0" x2="84" y1="${mid}" y2="${mid}" stroke="#c22f1f" stroke-width="3"/>`;
+  $('tape').innerHTML = `<svg aria-hidden="true">${s}</svg>`;
+}
+
+function toggles(id, opts, cur, set) {
+  $(id).replaceChildren(...opts.map(([v, t]) => {
+    const b = el('button', { className: 'btn', textContent: t, onclick() { set(v); chart(kid()); } });
+    b.setAttribute('aria-pressed', v === cur); return b;
+  }));
+}
+function chart(c) {
+  toggles('metric', [['h', '키'], ['w', '몸무게']], metric, v => metric = v);
+  toggles('range', [[30, '1개월'], [90, '3개월'], [365, '1년'], [0, '전체']], range, v => range = v);
+  const box = $('chart'), unit = metric === 'h' ? 'cm' : 'kg', end = num(today());
+  const ps = series(c, metric).filter(p => !range || p.x > end - range);
+  if (!ps.length) { box.replaceChildren(el('div', { className: 'empty', textContent: '이 기간에는 기록이 없어요. 날짜를 골라 기록을 남기면 그래프가 그려져요.' })); return; }
+  const W = Math.max(280, box.clientWidth), H = 270, L = 44, R = 52, T = 34, B = 30;
+  let x0 = ps[0].x, x1 = ps.at(-1).x; if (x0 === x1) { x0 -= 3; x1 += 3; }
+  let lo = Math.min(...ps.map(p => p.v)), hi = Math.max(...ps.map(p => p.v));
+  const step = [.5, 1, 2, 5, 10, 20, 50].find(s => (hi - lo) / s <= 4) || 50;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) { lo -= step; hi += step; }
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let s = '';
+  for (let v = lo; v <= hi + 1e-9; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  const n = Math.max(1, Math.min(Math.floor((W - L - R) / 95), x1 - x0)), seen = new Set();
+  for (let i = 0; i <= n; i++) {
+    const x = Math.round(x0 + (x1 - x0) * i / n); if (seen.has(x)) continue; seen.add(x);
+    const [y, m, d] = parts(new Date(x * DAY).toISOString().slice(0, 10));
+    s += `<text x="${X(x)}" y="${H - 8}" text-anchor="middle">${x1 - x0 > 300 ? `${String(y).slice(2)}년 ${m}월` : `${m}/${d}`}</text>`;
+  }
+  s += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" points="${ps.map(p => X(p.x) + ',' + Y(p.v)).join(' ')}"/>`;
+  ps.forEach((p, i) => { if (ps.length <= 40 || i === ps.length - 1) s += `<circle cx="${X(p.x)}" cy="${Y(p.v)}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`; });
+  const e = ps.at(-1);
+  s += `<text x="${X(e.x) + 9}" y="${Y(e.v) + 4}" style="fill:var(--ink);font-weight:700">${f1(e.v)}</text><g id="cross" visibility="hidden"><line y1="${T}" y2="${H - B}" stroke="var(--sub)"/><circle r="6" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/></g>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="${metric === 'h' ? '키' : '몸무게'} 변화 그래프. 최근 ${f1(e.v)}${unit}. 좌우 화살표 키로 날짜별 값을 볼 수 있습니다.">${s}</svg><div class="tip" hidden></div>`;
+  const svg = box.firstChild, tip = box.lastChild, g = svg.querySelector('#cross'); let at = ps.length;
+  const show = i => {
+    at = i; const p = ps[i], x = X(p.x);
+    g.setAttribute('visibility', 'visible'); g.firstChild.setAttribute('x1', x); g.firstChild.setAttribute('x2', x);
+    g.lastChild.setAttribute('cx', x); g.lastChild.setAttribute('cy', Y(p.v));
+    tip.hidden = false; tip.textContent = `${ko(p.d)}  ${f1(p.v)}${unit}`;
+    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x - tip.offsetWidth / 2)) + 'px';
+  };
+  const hide = () => { g.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  svg.onpointermove = svg.onpointerdown = ev => {
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width;
+    show(ps.reduce((b, p, i) => Math.abs(X(p.x) - mx) < Math.abs(X(ps[b].x) - mx) ? i : b, 0));
+  };
+  svg.onpointerleave = svg.onblur = hide;
+  svg.onkeydown = ev => { const k = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (k) { ev.preventDefault(); show(Math.max(0, Math.min(ps.length - 1, at + k))); } };
+}
+
+function calendar(c) {
+  const [y, m] = parts(view), t = today();
+  $('month').textContent = `${y}년 ${m}월`; $('next').disabled = view >= t.slice(0, 7);
+  const out = [...'일월화수목금토'].map(d => el('span', { textContent: d }));
+  for (let i = new Date(y, m - 1, 1).getDay(); i--;) out.push(el('i'));
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    const s = `${view}-${pad(d)}`, r = c.records[s];
+    const b = el('button', { className: 'day' + (r ? ' has' : '') + (s === t ? ' today' : '') + (s === sel ? ' sel' : ''), disabled: s > t || s < c.birth, onclick() { pick(s); } },
+      String(d), el('small', { textContent: r ? (r.h ? f1(r.h) : '기록') : '\u00a0' }));
+    b.setAttribute('aria-label', `${m}월 ${d}일${r ? (r.h ? `, 키 ${f1(r.h)}cm` : ', 기록 있음') : ''}`);
+    b.setAttribute('aria-pressed', s === sel); out.push(b);
+  }
+  $('cal').replaceChildren(...out);
+}
+function moveMonth(n) { const [y, m] = parts(view); view = iso(new Date(y, m - 1 + n, 1)).slice(0, 7); calendar(kid()); }
+
+function list(c) {
+  const ds = dates(c); let prev = null;
+  const rows = ds.map(d => {
+    const r = c.records[d], diff = r.h != null && prev != null ? sign(r.h - prev) : ''; if (r.h != null) prev = r.h;
+    const notes = [r.time && r.time + '에 잼', r.sleep != null && `잠 ${r.sleep}시간`, r.milk && '우유', r.move && '운동', r.meal && '골고루 먹기', r.memo].filter(Boolean).join(', ');
+    return el('tr', {}, el('td', {}, el('button', { textContent: ko(d), title: '\uC774 \uAE30\uB85D \uC218\uC815', onclick() { pick(d); $('form').scrollIntoView({ block: 'center' }); $('h').focus({ preventScroll: true }); } })), el('td', { textContent: r.h != null ? f1(r.h) + 'cm' : '' }), el('td', { textContent: diff }),
+      el('td', { textContent: r.w != null ? f1(r.w) + 'kg' : '' }), el('td', { className: 'memo', textContent: notes }));
+  }).reverse();
+  $('list').replaceChildren(rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['날짜', '키', '변화', '몸무게', '생활·메모'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows))
+    : el('div', { className: 'empty', textContent: '아직 기록이 없어요.' }));
+}
+
+/* ---------- 기록 입력 ---------- */
+const lastBefore = (c, d) => series(c, 'h').filter(p => p.d < d).at(-1)?.v;
+function fillForm() {
+  const c = kid(); if (!c) return;
+  const r = c.records[sel] || {}, before = lastBefore(c, sel);
+  $('date').min = c.birth; $('date').max = today(); $('date').value = sel;
+  $('h').value = r.h ?? ''; $('h').placeholder = before ? f1(before) : '';
+  for (const k of ['w', 'sleep', 'time', 'memo']) $(k).value = r[k] ?? '';
+  for (const k of ['milk', 'move', 'meal']) $(k).checked = !!r[k];
+  $('formTitle').textContent = sel === today() ? '오늘의 기록' : ko(sel) + ' 기록';
+  $('save').textContent = c.records[sel] ? '수정 저장' : '저장';
+  $('del').hidden = !c.records[sel]; $('err').hidden = true;
+}
+$('date').onchange = e => { const v = e.target.value; if (isDate(v) && v <= today() && v >= kid().birth) pick(v); };
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+  const v = parseFloat($('h').value || $('h').placeholder || '100') + +b.dataset.step;
+  $('h').value = f1(Math.min(230, Math.max(30, v)));
+});
+const val = id => $(id).value === '' ? null : +$(id).value;
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const c = kid(), r = { h: val('h'), w: val('w'), sleep: val('sleep'), time: $('time').value, milk: $('milk').checked, move: $('move').checked, meal: $('meal').checked, memo: $('memo').value.trim() };
+  if (r.h == null && r.w == null && r.sleep == null && !r.milk && !r.move && !r.meal && !r.memo) {
+    $('err').textContent = '키나 생활 기록을 하나 이상 입력해 주세요.'; $('err').hidden = false; return;
+  }
+  const old = c.records[sel], d = sel, before = lastBefore(c, d);
+  c.records[d] = r;
+  if (!persist()) { if (old) c.records[d] = old; else delete c.records[d]; return; }
+  pick(d);
+  const odd = r.h != null && before != null && Math.abs(r.h - before) >= 5;
+  toast(odd ? `저장했어요. 지난 기록과 ${f1(Math.abs(r.h - before))}cm 차이가 나니 숫자를 확인해 주세요.` : `${ko(d)} 기록을 저장했어요.`);
+};
+$('del').onclick = () => {
+  const c = kid(), d = sel, old = c.records[d]; delete c.records[d]; persist(); pick(d);
+  toast(`${ko(d)} 기록을 삭제했어요.`, () => { c.records[d] = old; persist(); pick(d); });
+};
+$('prev').onclick = () => moveMonth(-1); $('next').onclick = () => moveMonth(1);
+
+/* ---------- 아이 정보 ---------- */
+let editing = null;
+function openKid(c) {
+  editing = c; $('dlgTitle').textContent = c ? '아이 정보 수정' : '아이 등록';
+  $('kName').value = c?.name ?? ''; $('kBirth').value = c?.birth ?? ''; $('kBirth').max = today(); $('kSex').value = c?.sex ?? '';
+  $('kGoal').value = c?.goal ?? ''; $('kDad').value = c?.dad ?? ''; $('kMom').value = c?.mom ?? ''; $('kDel').hidden = !c;
+  $('dlg').showModal();
+}
+$('addKid').onclick = $('firstKid').onclick = () => openKid(null);
+$('editKid').onclick = () => openKid(kid());
+$('kCancel').onclick = () => $('dlg').close();
+$('kName').oninput = () => $('kName').setCustomValidity($('kName').value.trim() ? '' : '이름을 입력해 주세요.');
+$('kidForm').onsubmit = e => {
+  e.preventDefault();
+  const info = { name: $('kName').value.trim(), birth: $('kBirth').value, sex: $('kSex').value, goal: val('kGoal'), dad: val('kDad'), mom: val('kMom') };
+  if (!info.name) return;
+  if (editing) Object.assign(editing, info);
+  else { const c = { id: uid(), ...info, records: {} }; db.children.push(c); db.current = c.id; }
+  persist(); $('dlg').close(); pick(editing ? sel : today());
+};
+$('kDel').onclick = () => {
+  const c = editing, i = db.children.indexOf(c); db.children.splice(i, 1); db.current = db.children[0]?.id || '';
+  persist(); $('dlg').close(); pick(today());
+  toast(`${c.name}의 정보와 기록을 삭제했어요.`, () => { db.children.splice(i, 0, c); db.current = c.id; persist(); pick(today()); });
+};
+
+/* ---------- 백업 ---------- */
+function download(name, text, type) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('backup').onclick = () => download(`키성장기록_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json');
+$('csv').onclick = () => {
+  const c = kid(), q = v => '"' + String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"', yn = b => b ? 'O' : '';
+  const rows = [['날짜', '나이', '키(cm)', '몸무게(kg)', '잰 시간', '잠(시간)', '우유', '운동', '골고루 먹기', '메모'],
+    ...dates(c).map(d => { const r = c.records[d]; return [d, age(c.birth, d), r.h, r.w, r.time, r.sleep, yn(r.milk), yn(r.move), yn(r.meal), r.memo]; })];
+  download(`${c.name.replace(/[\\/:*?"<>|]/g, '_')}_키성장기록_${today()}.csv`, '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+};
+$('restore').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let inc; try { inc = clean(JSON.parse(await f.text())); } catch { inc = null; }
+  if (!inc?.children.length) return toast('이 앱의 백업 파일이 아니에요. 다른 파일을 골라 주세요.');
+  let n = 0;                                                     // 현재 기록은 그대로 두고 없는 것만 채움
+  for (const c of inc.children) {
+    const mine = db.children.find(k => k.id === c.id);
+    if (!mine) { db.children.push(c); n += dates(c).length; continue; }
+    for (const d of dates(c)) if (!mine.records[d]) { mine.records[d] = c.records[d]; n++; }
+  }
+  if (!kid() || !db.current) db.current = db.children[0].id;
+  if (persist()) toast(`백업에서 기록 ${n}개를 가져왔어요. 이미 있던 기록은 그대로예요.`);
+  pick(today());
+};
+
+/* ---------- 공통 ---------- */
+let timer;
+function toast(msg, undo) {
+  const t = $('toast'); clearTimeout(timer); t.replaceChildren(el('span', { textContent: msg }));
+  if (undo) t.append(el('button', { textContent: '되돌리기', onclick() { t.hidden = true; undo(); } }));
+  t.hidden = false; timer = setTimeout(() => t.hidden = true, undo ? 10000 : 4500);
+}
+addEventListener('storage', e => { if (e.key === KEY) { db = load(); render(); } });
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; render(); } });
+pick(today());
+</script>
+</body>
+</html>
